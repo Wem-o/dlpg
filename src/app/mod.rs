@@ -1,5 +1,7 @@
+use std::{fs::DirBuilder, time::Duration};
+
 use directories::ProjectDirs;
-use iced::{Element, Task, Theme};
+use iced::{Element, Subscription, Task, Theme};
 
 use crate::app::pages::{Onboarding, OnboardingMsg, Page, Pages};
 
@@ -13,13 +15,18 @@ pub struct Model {
 }
 
 impl Model {    
-    pub fn new(theme: Theme) -> Self {    
+    pub fn new(theme: Theme) -> Self {
+        let basedir = ProjectDirs::from("", "", "dlpg").expect("Failed to get the base directories! \
+            Make sure that the current user has a HOME (linux, macos) / prefered \
+            directory (windows)!");
+
+        let datadir = basedir.data_dir().to_owned();
+        DirBuilder::new().recursive(true).create(&datadir).expect("Failed to create base directory!");
+        
         Self {
             theme,
-            page: Pages::from(Onboarding::new()),
-            basedir: ProjectDirs::from("", "", "dlpg").expect("Failed to get the base directories! \
-                Check if the current user has a HOME (linux, macos) / prefered \
-                (windows) directory!")
+            page: Pages::from(Onboarding::new(datadir)),
+            basedir
         }
     }
     
@@ -29,12 +36,19 @@ impl Model {
     
     pub fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
+            Message::Redraw => {Task::none()},
             Message::OnboardingMsg(_) => self.page.update(msg)
         }
     }
+
+    pub fn subscription(_state: &Model) -> Subscription<Message> {
+        if true {iced::time::every(Duration::from_millis(20)).map(|_| Message::Redraw)}
+        else {Subscription::none()}
+    }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Debug, Clone)]
 pub enum Message {
+    Redraw,
     OnboardingMsg(OnboardingMsg)
 }
